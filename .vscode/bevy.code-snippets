@@ -1,0 +1,99 @@
+{
+    "Bevy: New top-level function Plugin": {
+        "scope": "rust",
+        "prefix": "plugin",
+        "body": [
+            "use bevy::prelude::*;",
+            "",
+            "pub struct $0;",
+            "",
+            "impl Plugin for $0 {",
+            "   fn build(&self, app: &mut App) {",
+            ""      ,
+            "   }",
+            "}"
+        ]
+    },
+    "Bevy: New Component": {
+        "scope": "rust",
+        "prefix": "component",
+        "body": [
+            "#[derive(Component, Reflect, Debug)]",
+            "#[reflect(Component)]",
+            "pub struct $1"
+        ]
+    },
+    "Bevy: New Ability": {
+        "scope": "rust",
+        "prefix": "ability_component",
+        "body": [
+            "#[derive(Component, Reflect, Debug)]",
+            "#[reflect(Component)]",
+            "#[require(Ability)]",
+            "pub struct $1"
+        ]
+    },
+    "Bevy: New Resource": {
+        "scope": "rust",
+        "prefix": "resource",
+        "body": [
+            "#[derive(Resource, Reflect, Debug, Default)]",
+            "#[reflect(Resource)]",
+            "pub struct $1;"
+        ]
+    },
+    "Bevy: New Event": {
+        "scope": "rust",
+        "prefix": "event",
+        "body": [
+            "#[derive(Event, Debug)]",
+            "pub struct $1;"
+        ]
+    },
+    "Bevy: New EntityEvent": {
+        "scope": "rust",
+        "prefix": "entityevent",
+        "body": [
+            "#[derive(Debug, Clone, EntityEvent)]",
+            "#[entity_event(trigger = EntityComponentsTrigger<'a>)]",
+            "pub struct $1;"
+        ]
+    },
+    "Bevy: New SystemSet": {
+        "scope": "rust",
+        "prefix": "systemset",
+        "body": [
+            "#[derive(SystemSet, Copy, Clone, Eq, PartialEq, Hash, Debug)]",
+            "pub enum $1 {",
+            "\t$0",
+            "}"
+        ]
+    },
+    "Bevy: New Schedule": {
+        "scope": "rust",
+        "prefix": "schedule",
+        "body": [
+            "#[derive(ScheduleLabel, Copy, Clone, Eq, PartialEq, Hash, Debug)]",
+            "struct $1;"
+        ]
+    },
+    "Bevy: New States": {
+        "scope": "rust",
+        "prefix": "states",
+        "body": [
+            "#[derive(States, Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]",
+            "pub enum $1 {",
+            "\t#[default]",
+            "\t$0",
+            "}"
+        ]
+    },
+    "use prelude": {
+        "scope": "rust",
+        "prefix": "useprelude",
+        "body": [
+            "use bevy::prelude::*;",
+            "use crate::prelude::*;"
+        ]
+    }
+}
