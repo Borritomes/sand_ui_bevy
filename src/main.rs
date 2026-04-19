@@ -2,7 +2,7 @@ use bevy::{math::ops::abs, prelude::*};
 use bevy_egui::EguiPlugin;
 use bevy_inspector_egui::quick::WorldInspectorPlugin;
 
-use crate::post_process::{DistanceFieldSettings, ThresholdShaderSettings, UiPostProcessPlugin};
+use crate::post_process::{DistanceFieldSettings, ThresholdShaderSettings, SmoothSdfSettings, UiPostProcessPlugin};
 
 mod post_process;
 
@@ -56,7 +56,8 @@ fn setup(mut commands: Commands, asset_server: ResMut<AssetServer>) {
     commands.spawn((
         Camera2d,
         ThresholdShaderSettings { threshold: 0.5 },
-        DistanceFieldSettings { size: 16 },
+        DistanceFieldSettings { size: 16.0 },
+        SmoothSdfSettings { threshold: 0.5 }
     ));
 
     commands.spawn((
