@@ -1,110 +1,178 @@
-use bevy::{math::ops::abs, prelude::*};
-use bevy_egui::EguiPlugin;
-use bevy_inspector_egui::quick::WorldInspectorPlugin;
+use bevy::{
+    color::palettes::css,
+    prelude::*,
+    render::render_resource::TextureFormat,
+    window::{PrimaryWindow, WindowResolution},
+};
 
-use crate::post_process::{DistanceFieldSettings, ThresholdShaderSettings, SmoothSdfSettings, UiPostProcessPlugin};
+use crate::{follow_cursor::FollowCursor, post_process::prelude::*};
 
+pub const TEXTURE_FORMAT: TextureFormat = TextureFormat::Rgba8UnormSrgb;
+
+mod follow_cursor;
 mod post_process;
+mod ui;
 
 fn main() {
     let mut app = App::new();
 
-    app.add_plugins((DefaultPlugins, UiPostProcessPlugin));
-
-    // Add 3rd party plugins
-    app.add_plugins((EguiPlugin::default(), WorldInspectorPlugin::default()));
+    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            resolution: WindowResolution::new(768, 768).with_scale_factor_override(1.0),
+            ..default()
+        }),
+        ..default()
+    }));
+    app.add_plugins((
+        GaussianBlurPlugin,
+        ThresholdPlugin,
+        TemporalPlugin,
+        ui::UiPlugin,
+        follow_cursor::FollowCursorPlugin,
+    ));
 
     app.add_systems(Startup, setup);
-    app.add_systems(Update, jiggle_system);
+    app.add_systems(Update, update_gaussian_blur_settings);
+    app.add_systems(FixedUpdate, (ui_circle_move, worldspace_circle_move));
 
     app.run();
 }
 
 #[derive(Component, Reflect, Debug)]
 #[reflect(Component)]
-pub struct Jiggle {
-    anchor_point: Vec2,
-    current_offset: Vec2,
-    max_offset: Vec2,
-    travel_direction: Vec2,
-    speed: f32,
-}
+pub struct PrimaryCamera;
 
-impl Jiggle {
-    fn randomize_travel_direction(&mut self) {
-        self.travel_direction.x = rand::random_range(-1.0..=1.0);
-        self.travel_direction.y = rand::random_range(-1.0..=1.0);
-        self.travel_direction = self.travel_direction.normalize_or(Vec2::ONE);
-        self.travel_direction *= self.speed;
-    }
-}
-
-fn setup(mut commands: Commands, asset_server: ResMut<AssetServer>) {
-    commands.spawn((
-        Name::new("Cat"),
-        Transform::default(),
-        Sprite::from_image(asset_server.load("soggycat.jpg")),
-        Jiggle {
-            anchor_point: Vec2::ZERO,
-            current_offset: Vec2::ZERO,
-            max_offset: Vec2::new(32.0, 32.0),
-            travel_direction: Vec2::ZERO,
-            speed: 2.0,
-        },
-    ));
+fn setup(
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+    mut images: ResMut<Assets<Image>>,
+    window: Single<&Window, With<PrimaryWindow>>,
+) {
+    let image = Image::new_target_texture(
+        window.width() as u32,
+        window.width() as u32,
+        TEXTURE_FORMAT,
+        Some(TEXTURE_FORMAT),
+    );
+    let handle = images.add(image);
 
     commands.spawn((
+        PrimaryCamera,
         Camera2d,
-        ThresholdShaderSettings { threshold: 0.5 },
-        DistanceFieldSettings { size: 16.0 },
-        SmoothSdfSettings { threshold: 0.5 }
-    ));
-
-    commands.spawn((
-        Node {
-            width: vw(50),
-            height: vh(50),
-            border: UiRect::all(px(4.)),
-            justify_self: JustifySelf::Center,
-            align_self: AlignSelf::Center,
-            border_radius: BorderRadius::all(px(32)),
+        Camera {
+            clear_color: ClearColorConfig::Custom(css::BLACK.into()),
             ..default()
         },
-        BorderColor::all(bw(1.0)),
+        GaussianBlurSettings::default(),
+        ThresholdSettings::default(),
+        TemporalSettings::default(),
+        TemporalImage { image: handle },
+    ));
+
+    let rect_handle = asset_server.load("images/app_outline.png");
+
+    commands.spawn((
+        Sprite {
+            image: rect_handle.clone(),
+            custom_size: Some(Vec2::new(128.0, 128.0)),
+            ..default()
+        },
+        Transform {
+            translation: Vec3::new(-32.0, 32.0, 1.0),
+            ..default()
+        },
+        MoveInCircle {
+            radius: 32.0,
+            speed: 2.0,
+            rotation: 0.0,
+        },
+    ));
+    commands.spawn((
+        Sprite {
+            image: rect_handle.clone(),
+            custom_size: Some(Vec2::new(128.0, 128.0)),
+            ..default()
+        },
+        Transform {
+            translation: Vec3::new(32.0, -32.0, 1.0),
+            ..default()
+        },
+        FollowCursor,
     ));
 }
 
-fn jiggle_system(query: Query<(&mut Jiggle, &mut Transform)>) {
-    for (mut jiggle, mut transform) in query {
-        if jiggle.travel_direction.length() == 0.0 {
-            jiggle.randomize_travel_direction();
+fn update_gaussian_blur_settings(
+    keyboard_input: Res<ButtonInput<KeyCode>>,
+    query: Query<&mut GaussianBlurSettings>,
+) {
+    for mut gaussian_blur_settings in query {
+        if keyboard_input.just_pressed(KeyCode::ArrowUp) {
+            println!(
+                "kernel_size {} -> {}",
+                gaussian_blur_settings.kernel_size,
+                gaussian_blur_settings.kernel_size + 1
+            );
+            gaussian_blur_settings.kernel_size += 1;
+        }
+        if keyboard_input.just_pressed(KeyCode::ArrowDown) {
+            println!(
+                "kernel_size {} -> {}",
+                gaussian_blur_settings.kernel_size,
+                gaussian_blur_settings.kernel_size.saturating_sub(1)
+            );
+            gaussian_blur_settings.kernel_size =
+                gaussian_blur_settings.kernel_size.saturating_sub(1);
         }
 
-        if abs(jiggle.current_offset.length()) > jiggle.max_offset.length() {
-            jiggle.randomize_travel_direction();
+        if keyboard_input.just_pressed(KeyCode::Equal) {
+            println!(
+                "sampling_distance_factor {} -> {}",
+                gaussian_blur_settings.sampling_distance_factor,
+                gaussian_blur_settings.sampling_distance_factor + 1.0
+            );
+            gaussian_blur_settings.sampling_distance_factor += 1.0;
         }
-
-        jiggle.current_offset.x += jiggle.travel_direction.x;
-        jiggle.current_offset.y += jiggle.travel_direction.y;
-
-        transform.translation.x = jiggle.anchor_point.x + jiggle.current_offset.x;
-        transform.translation.y = jiggle.anchor_point.y + jiggle.current_offset.y;
+        if keyboard_input.just_pressed(KeyCode::Minus) {
+            println!(
+                "sampling_distance_factor {} -> {}",
+                gaussian_blur_settings.sampling_distance_factor,
+                gaussian_blur_settings.sampling_distance_factor - 1.0
+            );
+            gaussian_blur_settings.sampling_distance_factor -= 1.0;
+        }
     }
 }
 
-fn bw(brightness: f32) -> Color {
-    return Color::srgba(brightness, brightness, brightness, 1.0);
-}
-#[allow(unused)]
-fn bwa(brightness: f32, alpha: f32) -> Color {
-    return Color::srgba(brightness, brightness, brightness, alpha);
+#[derive(Component, Reflect, Debug, Clone)]
+#[reflect(Component)]
+struct MoveInCircle {
+    radius: f32,
+    speed: f32,
+    rotation: f32,
 }
 
-#[allow(unused)]
-fn bw_u8(brightness: u8) -> Color {
-    return Color::srgba_u8(brightness, brightness, brightness, 255);
+impl Default for MoveInCircle {
+    fn default() -> Self {
+        return MoveInCircle {
+            radius: 16.0,
+            speed: 1.0,
+            rotation: 0.0,
+        };
+    }
 }
-#[allow(unused)]
-fn bwa_u8(brightness: u8, alpha: u8) -> Color {
-    return Color::srgba_u8(brightness, brightness, brightness, alpha);
+
+fn ui_circle_move(query: Query<(&mut MoveInCircle, &mut UiTransform)>) {
+    for (mut move_in_circle, mut transform) in query {
+        let vec = Vec2::from_angle(0.01745329 * move_in_circle.rotation) * move_in_circle.radius;
+        transform.translation = Val2::new(px(vec.x), px(vec.y));
+        move_in_circle.rotation += move_in_circle.speed;
+    }
+}
+
+fn worldspace_circle_move(query: Query<(&mut MoveInCircle, &mut Transform)>) {
+    for (mut move_in_circle, mut transform) in query {
+        let vec = Vec2::from_angle(0.01745329 * move_in_circle.rotation) * move_in_circle.radius;
+        transform.translation = vec.extend(transform.translation.z);
+        move_in_circle.rotation += move_in_circle.speed;
+    }
 }
