@@ -2,7 +2,7 @@ use bevy::{
     color::palettes::css,
     prelude::*,
     render::render_resource::TextureFormat,
-    window::{PrimaryWindow, WindowResolution},
+    window::WindowResolution,
 };
 
 use crate::{follow_cursor::FollowCursor, post_process::prelude::*};
@@ -18,15 +18,16 @@ fn main() {
 
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
-            resolution: WindowResolution::new(768, 768).with_scale_factor_override(1.0),
+            resolution: WindowResolution::new(768, 768),//.with_scale_factor_override(1.0),
             ..default()
         }),
         ..default()
     }));
     app.add_plugins((
-        GaussianBlurPlugin,
         ThresholdPlugin,
+        GaussianBlurPlugin,
         TemporalPlugin,
+        SandPlugin,
         ui::UiPlugin,
         follow_cursor::FollowCursorPlugin,
     ));
@@ -45,16 +46,16 @@ pub struct PrimaryCamera;
 fn setup(
     mut commands: Commands,
     asset_server: Res<AssetServer>,
-    mut images: ResMut<Assets<Image>>,
-    window: Single<&Window, With<PrimaryWindow>>,
+    // mut images: ResMut<Assets<Image>>,
+    // window: Single<&Window, With<PrimaryWindow>>,
 ) {
-    let image = Image::new_target_texture(
-        window.width() as u32,
-        window.width() as u32,
-        TEXTURE_FORMAT,
-        Some(TEXTURE_FORMAT),
-    );
-    let handle = images.add(image);
+    // let image = Image::new_target_texture(
+    //     window.width() as u32,
+    //     window.width() as u32,
+    //     TEXTURE_FORMAT,
+    //     Some(TEXTURE_FORMAT),
+    // );
+    // let handle = images.add(image);
 
     commands.spawn((
         PrimaryCamera,
@@ -65,8 +66,13 @@ fn setup(
         },
         GaussianBlurSettings::default(),
         ThresholdSettings::default(),
-        TemporalSettings::default(),
-        TemporalImage { image: handle },
+        TemporalSettings {
+            fade_in_speed: 100,
+            fade_out_speed: 20,
+            heat_speed: 20,
+            cool_speed: 2,
+        },
+        SandSettings::default()
     ));
 
     let rect_handle = asset_server.load("images/app_outline.png");
@@ -83,7 +89,7 @@ fn setup(
         },
         MoveInCircle {
             radius: 32.0,
-            speed: 2.0,
+            speed: 6.0,
             rotation: 0.0,
         },
     ));

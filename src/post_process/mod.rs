@@ -1,17 +1,20 @@
 use bevy::app::plugin_group;
 
+mod threshold;
 mod gaussian_blur;
 mod temporal;
-mod threshold;
+mod sand;
 
 pub mod prelude {
+    use super::threshold;
     use super::gaussian_blur;
     use super::temporal;
-    use super::threshold;
+    use super::sand;
 
-    pub use gaussian_blur::{GaussianBlurPlugin, GaussianBlurSettings};
-    pub use temporal::{TemporalImage, TemporalPlugin, TemporalSettings};
     pub use threshold::{ThresholdPlugin, ThresholdSettings};
+    pub use gaussian_blur::{GaussianBlurPlugin, GaussianBlurSettings};
+    pub use temporal::{TemporalPlugin, TemporalSettings};
+    pub use sand::{SandPlugin, SandSettings};
 }
 
 plugin_group! {
