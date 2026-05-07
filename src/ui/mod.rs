@@ -22,12 +22,15 @@ fn button(label: &str) -> impl Scene {
             height: px(32),
             border: UiRect::all(STROKE_SIZE),
             border_radius: BorderRadius::all(BORDER_RADIUS),
-            margin: UiRect::all(MARGIN)
+            margin: UiRect::all(MARGIN),
         }
         Outline {
             width: STROKE_SIZE,
             color: WHITE
         }
         Text(label)
+        TextFont {
+            font_size: FontSize::Px(FONT_SIZE)
+        }
     }
 }

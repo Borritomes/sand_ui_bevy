@@ -1,7 +1,6 @@
 use bevy::{
-    color::palettes::css,
-    prelude::*,
-    render::render_resource::TextureFormat,
+    camera::ScalingMode,
+    color::palettes::css, prelude::*, render::render_resource::TextureFormat,
     window::WindowResolution,
 };
 
@@ -18,7 +17,7 @@ fn main() {
 
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
-            resolution: WindowResolution::new(768, 768),//.with_scale_factor_override(1.0),
+            resolution: WindowResolution::new(512, 512), //.with_scale_factor_override(1.0),
             ..default()
         }),
         ..default()
@@ -72,7 +71,7 @@ fn setup(
             heat_speed: 20,
             cool_speed: 2,
         },
-        SandSettings::default()
+        SandSettings::default(),
     ));
 
     let rect_handle = asset_server.load("images/app_outline.png");

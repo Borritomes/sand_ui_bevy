@@ -1,16 +1,19 @@
 use bevy::{
-    core_pipeline::{Core2d, FullscreenShader}, image::ToExtents, material::descriptor::{
+    core_pipeline::{Core2d, FullscreenShader},
+    image::ToExtents,
+    material::descriptor::{
         BindGroupLayoutDescriptor, CachedRenderPipelineId, FragmentState, RenderPipelineDescriptor,
-    }, prelude::*, render::{
+    },
+    prelude::*,
+    render::{
         Render, RenderApp, RenderStartup, camera::ExtractedCamera, extract_component::{ExtractComponent, ExtractComponentPlugin}, render_resource::{
-            BindGroupEntries, BindGroupLayoutEntries, ColorTargetState, ColorWrites, Extent3d,
-            Operations, Origin3d, PipelineCache, RenderPassColorAttachment, RenderPassDescriptor,
-            Sampler, SamplerBindingType, SamplerDescriptor, ShaderStages, ShaderType,
-            TexelCopyTextureInfo, Texture, TextureAspect, TextureDescriptor, TextureDimension,
-            TextureSampleType, TextureUsages, TextureViewDescriptor,
+            BindGroupEntries, BindGroupLayoutEntries, ColorTargetState, ColorWrites, Operations,
+            Origin3d, PipelineCache, RenderPassColorAttachment, RenderPassDescriptor, Sampler,
+            SamplerBindingType, SamplerDescriptor, ShaderStages, ShaderType, TexelCopyTextureInfo,
+            TextureAspect, TextureDescriptor, TextureDimension, TextureSampleType, TextureUsages,
             binding_types::{sampler, texture_2d, uniform_buffer},
         }, renderer::{RenderContext, RenderDevice, ViewQuery}, texture::{CachedTexture, TextureCache}, uniform::{ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin}, view::ViewTarget
-    }
+    },
 };
 
 use crate::{TEXTURE_FORMAT, post_process::threshold::threshold_system};
@@ -32,13 +35,10 @@ impl Plugin for TemporalPlugin {
             return;
         };
 
-        render_app.add_observer(on_temporal_settings_add);
+        // render_app.add_observer(on_temporal_settings_add);
         render_app.add_systems(RenderStartup, init_temporal_pipeline);
         render_app.add_systems(Render, prepare_cached_texture);
-        render_app.add_systems(
-            Core2d,
-            temporal_system.after(threshold_system),
-        );
+        render_app.add_systems(Core2d, temporal_system.after(threshold_system));
     }
 }
 
@@ -67,8 +67,7 @@ impl Default for TemporalSettings {
 
 #[derive(Component, Clone, ExtractComponent)]
 pub struct TemporalTexture {
-    pub texture: Texture,
-    pub cached: Option<CachedTexture>
+    pub cached: CachedTexture,
 }
 
 #[derive(Resource)]
@@ -82,19 +81,21 @@ pub fn temporal_system(
     view: ViewQuery<(
         &ViewTarget,
         &TemporalSettings,
-        &TemporalTexture,
+        &mut TemporalTexture,
         &DynamicUniformIndex<TemporalSettings>,
     )>,
     temporal_pipeline: Option<Res<TemporalPipeline>>,
     pipeline_cache: Res<PipelineCache>,
     settings_uniforms: Res<ComponentUniforms<TemporalSettings>>,
+    render_device: Res<RenderDevice>,
+    mut texture_cache: ResMut<TextureCache>,
     mut ctx: RenderContext,
 ) {
     let Some(temporal_pipeline) = temporal_pipeline else {
         return;
     };
 
-    let (view_target, _temporal_settings, temporal_texture, settings_index) = view.into_inner();
+    let (view_target, _temporal_settings, mut temporal_texture, settings_index) = view.into_inner();
 
     let Some(pipeline) = pipeline_cache.get_render_pipeline(temporal_pipeline.pipeline_id) else {
         return;
@@ -105,26 +106,19 @@ pub fn temporal_system(
     };
 
     let post_process = view_target.post_process_write();
-    let temporal_view = temporal_texture
-        .texture
-        .create_view(&TextureViewDescriptor {
-            label: Some("temporal_view"),
-            format: Some(TEXTURE_FORMAT),
-            ..default()
-        });
-
-    let bind_group = &ctx.render_device().create_bind_group(
-        "temporal_bind_group",
-        &pipeline_cache.get_bind_group_layout(&temporal_pipeline.layout),
-        &BindGroupEntries::sequential((
-            post_process.source,
-            &temporal_view,
-            &temporal_pipeline.sampler,
-            settings_binding.clone(),
-        )),
-    );
 
     {
+        let bind_group = &ctx.render_device().create_bind_group(
+            "temporal_bind_group",
+            &pipeline_cache.get_bind_group_layout(&temporal_pipeline.layout),
+            &BindGroupEntries::sequential((
+                post_process.source,
+                &temporal_texture.cached.default_view,
+                &temporal_pipeline.sampler,
+                settings_binding.clone(),
+            )),
+        );
+
         let mut render_pass = ctx
             .command_encoder()
             .begin_render_pass(&RenderPassDescriptor {
@@ -147,9 +141,19 @@ pub fn temporal_system(
         render_pass.draw(0..3, 0..1);
     }
 
-    dbg!(post_process.destination_texture.size(), temporal_texture.texture.size());
+    let texture_descriptor = TextureDescriptor {
+        label: Some("cached_texture"),
+        size: post_process.destination_texture.size(),
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: TextureDimension::D2,
+        format: TEXTURE_FORMAT,
+        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        view_formats: &[],
+    };
 
-    let cached = temporal_texture.cached.unwrap().texture;
+    let new_cached_texture = texture_cache.get(&render_device, texture_descriptor);
+    temporal_texture.cached = new_cached_texture;
 
     ctx.command_encoder().copy_texture_to_texture(
         TexelCopyTextureInfo {
@@ -159,7 +163,7 @@ pub fn temporal_system(
             aspect: TextureAspect::All,
         },
         TexelCopyTextureInfo {
-            texture: &temporal_texture.texture,
+            texture: &temporal_texture.cached.texture,
             mip_level: 0,
             origin: Origin3d::ZERO,
             aspect: TextureAspect::All,
@@ -217,11 +221,12 @@ fn init_temporal_pipeline(
 }
 
 fn prepare_cached_texture(
+    mut commands: Commands,
     mut texture_cache: ResMut<TextureCache>,
     render_device: Res<RenderDevice>,
-    views: Query<(&ExtractedCamera, &mut TemporalTexture)>,
+    views: Query<(Entity, &ExtractedCamera), (With<TemporalSettings>, Without<TemporalTexture>)>,
 ) {
-    for (camera, mut temporal_textures) in views {
+    for (entity, camera) in views {
         if let Some(size) = camera.physical_viewport_size {
             let texture_descriptor = TextureDescriptor {
                 label: Some("cached_texture"),
@@ -235,43 +240,45 @@ fn prepare_cached_texture(
                 sample_count: 1,
                 dimension: TextureDimension::D2,
                 format: TEXTURE_FORMAT,
-                usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING,
+                usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
                 view_formats: &[],
             };
 
             let texture = texture_cache.get(&render_device, texture_descriptor);
 
-            temporal_textures.cached = Some(texture);
+            commands
+                .entity(entity)
+                .insert(TemporalTexture { cached: texture });
         }
     }
 }
 
-fn on_temporal_settings_add(
-    event: On<Add, TemporalSettings>,
-    render_device: Res<RenderDevice>,
-    // window: Single<&Window>,
-    mut commands: Commands,
-) {
-    let texture_descriptor = TextureDescriptor {
-        label: Some("temporal_texture"),
-        size: Extent3d {
-            width: 768,
-            height: 768,
-            // width: window.width() as u32,
-            // height: window.height() as u32,
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: TextureDimension::D2,
-        format: TEXTURE_FORMAT,
-        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
-        view_formats: &[],
-    };
+// fn on_temporal_settings_add(
+//     event: On<Add, TemporalSettings>,
+//     render_device: Res<RenderDevice>,
+//     // window: Single<&Window>,
+//     mut commands: Commands,
+// ) {
+//     let texture_descriptor = TextureDescriptor {
+//         label: Some("temporal_texture"),
+//         size: Extent3d {
+//             width: 768,
+//             height: 768,
+//             // width: window.width() as u32,
+//             // height: window.height() as u32,
+//             depth_or_array_layers: 1,
+//         },
+//         mip_level_count: 1,
+//         sample_count: 1,
+//         dimension: TextureDimension::D2,
+//         format: TEXTURE_FORMAT,
+//         usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+//         view_formats: &[],
+//     };
 
-    let texture = render_device.create_texture(&texture_descriptor);
+//     let texture = render_device.create_texture(&texture_descriptor);
 
-    commands
-        .entity(event.entity)
-        .insert(TemporalTexture { texture: texture, cached: None });
-}
+//     commands
+//         .entity(event.entity)
+//         .insert(TemporalTexture { texture: texture, cached: None });
+// }

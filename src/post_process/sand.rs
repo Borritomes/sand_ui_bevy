@@ -1,14 +1,20 @@
 use bevy::core_pipeline::upscaling::upscaling;
 use bevy::core_pipeline::{Core2d, FullscreenShader};
-use bevy::material::descriptor::{BindGroupLayoutDescriptor, CachedRenderPipelineId, FragmentState, RenderPipelineDescriptor};
+use bevy::material::descriptor::{
+    BindGroupLayoutDescriptor, CachedRenderPipelineId, FragmentState, RenderPipelineDescriptor,
+};
 use bevy::prelude::*;
-use bevy::render::view::ViewTarget;
-use bevy::render::{RenderApp, RenderStartup};
 use bevy::render::extract_component::{ExtractComponent, ExtractComponentPlugin};
 use bevy::render::render_resource::binding_types::{sampler, texture_2d, uniform_buffer};
-use bevy::render::render_resource::{BindGroupEntries, BindGroupLayoutEntries, ColorTargetState, ColorWrites, Operations, PipelineCache, RenderPassColorAttachment, RenderPassDescriptor, Sampler, SamplerBindingType, SamplerDescriptor, ShaderStages, ShaderType, TextureSampleType};
+use bevy::render::render_resource::{
+    BindGroupEntries, BindGroupLayoutEntries, ColorTargetState, ColorWrites, Operations,
+    PipelineCache, RenderPassColorAttachment, RenderPassDescriptor, Sampler, SamplerBindingType,
+    SamplerDescriptor, ShaderStages, ShaderType, TextureSampleType,
+};
 use bevy::render::renderer::{RenderContext, RenderDevice, ViewQuery};
 use bevy::render::uniform::{ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin};
+use bevy::render::view::ViewTarget;
+use bevy::render::{RenderApp, RenderStartup};
 
 use crate::TEXTURE_FORMAT;
 use crate::post_process::temporal::temporal_system;
@@ -26,38 +32,37 @@ impl Plugin for SandPlugin {
 
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
             warn!("failed to get RenderApp");
-            return
+            return;
         };
 
         render_app.add_systems(RenderStartup, init_sand_pipeline);
-        render_app.add_systems(
-            Core2d,
-            sand_system
-                .after(temporal_system)
-                .before(upscaling)
-        );
+        render_app.add_systems(Core2d, sand_system.after(temporal_system).before(upscaling));
     }
 }
 
 #[derive(Component, Reflect, Clone, ExtractComponent, ShaderType)]
 #[reflect(Component)]
 pub struct SandSettings {
-    pub fill_color: Vec4,
-    pub non_fill_color: Vec4,
+    pub fill_color: LinearRgba,
+    pub non_fill_color: LinearRgba,
     pub noisiness: f32,
     pub distortion: f32,
 }
+
+const CLRUNIT: f32 = 1.0 / 255.0;
 
 impl Default for SandSettings {
     fn default() -> Self {
         return SandSettings {
             // fill_color: LinearRgba { red: 0.84, green: 0.1776, blue: 192.71, alpha: 1.0},
             // non_fill_color: LinearRgba { red: 0.2735, green: 0.0197, blue: 70.94, alpha: 1.0},
-            fill_color: Vec4::new(-0.12772, 0.84747, 0.81928, 1.0),
-            non_fill_color: Vec4::new(0.02682, 0.01918, 0.01213, 1.0),
-            noisiness: 0.25,
-            distortion: 10.0,
-        }
+            // fill_color: Vec4::new(-0.12772, 0.84747, 0.81928, 1.0),
+            // non_fill_color: Vec4::new(0.02682, 0.01918, 0.01213, 1.0),
+            fill_color: LinearRgba::new(CLRUNIT * 0.0, CLRUNIT * 255.0, CLRUNIT * 223.0, 1.0),
+            non_fill_color: LinearRgba::new(CLRUNIT * 36.0, CLRUNIT * 31.0, CLRUNIT * 28.0, 1.0),
+            noisiness: 0.5,
+            distortion: 0.025,
+        };
     }
 }
 
