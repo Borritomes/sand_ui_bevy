@@ -157,10 +157,14 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         non_fill_noisiness
     );
 
-    let fullness = sample.r - (1.0 - sample.g) * 1.5;
+    // let fullness = sample.r - (1.0 - sample.g) * 1.5;
 
-    if (mask_noise + 0.2 > fullness) && ((fullness != 1.0) && (sample.g != 1.1)) {
-        // return vec4(1.0, 0.0, 0.0, 1.0);
+    // if (mask_noise + 0.2 > fullness) && ((fullness != 1.0) && (sample.g != 1.1)) {
+    //     // return vec4(1.0, 0.0, 0.0, 1.0);
+    //     fill = non_fill;
+    // }
+
+    if (mask_noise > sample.g - 0.3) && (sample.g != 1.0) {
         fill = non_fill;
     }
 

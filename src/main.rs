@@ -66,8 +66,8 @@ fn setup(
         ThresholdSettings::default(),
         TemporalSettings {
             fade_in_speed: 50,
-            fade_out_speed: 20,
-            heat_speed: 8,
+            fade_out_speed: 15,
+            heat_speed: 6,
             cool_speed: 2,
         },
         SandSettings::default(),
@@ -101,7 +101,7 @@ fn setup(
             translation: Vec3::new(32.0, -32.0, 1.0),
             ..default()
         },
-        // FollowCursor,
+        FollowCursor,
     ));
 }
 
