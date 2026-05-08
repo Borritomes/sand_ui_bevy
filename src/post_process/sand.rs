@@ -49,8 +49,6 @@ pub struct SandSettings {
     pub distortion: f32,
 }
 
-const CLRUNIT: f32 = 1.0 / 255.0;
-
 impl Default for SandSettings {
     fn default() -> Self {
         return SandSettings {
@@ -58,8 +56,13 @@ impl Default for SandSettings {
             // non_fill_color: LinearRgba { red: 0.2735, green: 0.0197, blue: 70.94, alpha: 1.0},
             // fill_color: Vec4::new(-0.12772, 0.84747, 0.81928, 1.0),
             // non_fill_color: Vec4::new(0.02682, 0.01918, 0.01213, 1.0),
-            fill_color: LinearRgba::new(CLRUNIT * 0.0, CLRUNIT * 255.0, CLRUNIT * 223.0, 1.0),
-            non_fill_color: LinearRgba::new(CLRUNIT * 36.0, CLRUNIT * 31.0, CLRUNIT * 28.0, 1.0),
+            fill_color: LinearRgba::new(0.0, 0.9734452903984125, 0.7835377915261935, 1.0),
+            non_fill_color: LinearRgba::new(
+                0.03688945040110004,
+                0.018500220128379697,
+                0.010960094006488246,
+                1.0,
+            ),
             noisiness: 0.5,
             distortion: 0.025,
         };

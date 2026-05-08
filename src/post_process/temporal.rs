@@ -6,13 +6,20 @@ use bevy::{
     },
     prelude::*,
     render::{
-        Render, RenderApp, RenderStartup, camera::ExtractedCamera, extract_component::{ExtractComponent, ExtractComponentPlugin}, render_resource::{
+        Render, RenderApp, RenderStartup,
+        camera::ExtractedCamera,
+        extract_component::{ExtractComponent, ExtractComponentPlugin},
+        render_resource::{
             BindGroupEntries, BindGroupLayoutEntries, ColorTargetState, ColorWrites, Operations,
             Origin3d, PipelineCache, RenderPassColorAttachment, RenderPassDescriptor, Sampler,
             SamplerBindingType, SamplerDescriptor, ShaderStages, ShaderType, TexelCopyTextureInfo,
             TextureAspect, TextureDescriptor, TextureDimension, TextureSampleType, TextureUsages,
             binding_types::{sampler, texture_2d, uniform_buffer},
-        }, renderer::{RenderContext, RenderDevice, ViewQuery}, texture::{CachedTexture, TextureCache}, uniform::{ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin}, view::ViewTarget
+        },
+        renderer::{RenderContext, RenderDevice, ViewQuery},
+        texture::{CachedTexture, TextureCache},
+        uniform::{ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin},
+        view::ViewTarget,
     },
 };
 
@@ -148,7 +155,9 @@ pub fn temporal_system(
         sample_count: 1,
         dimension: TextureDimension::D2,
         format: TEXTURE_FORMAT,
-        usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+        usage: TextureUsages::RENDER_ATTACHMENT
+            | TextureUsages::TEXTURE_BINDING
+            | TextureUsages::COPY_DST,
         view_formats: &[],
     };
 
@@ -240,7 +249,9 @@ fn prepare_cached_texture(
                 sample_count: 1,
                 dimension: TextureDimension::D2,
                 format: TEXTURE_FORMAT,
-                usage: TextureUsages::RENDER_ATTACHMENT | TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
+                usage: TextureUsages::RENDER_ATTACHMENT
+                    | TextureUsages::TEXTURE_BINDING
+                    | TextureUsages::COPY_DST,
                 view_formats: &[],
             };
 

@@ -1,6 +1,5 @@
 use bevy::{
-    camera::ScalingMode,
-    color::palettes::css, prelude::*, render::render_resource::TextureFormat,
+    camera::ScalingMode, color::palettes::css, prelude::*, render::render_resource::TextureFormat,
     window::WindowResolution,
 };
 
@@ -66,9 +65,9 @@ fn setup(
         GaussianBlurSettings::default(),
         ThresholdSettings::default(),
         TemporalSettings {
-            fade_in_speed: 100,
+            fade_in_speed: 50,
             fade_out_speed: 20,
-            heat_speed: 20,
+            heat_speed: 8,
             cool_speed: 2,
         },
         SandSettings::default(),
@@ -102,7 +101,7 @@ fn setup(
             translation: Vec3::new(32.0, -32.0, 1.0),
             ..default()
         },
-        FollowCursor,
+        // FollowCursor,
     ));
 }
 

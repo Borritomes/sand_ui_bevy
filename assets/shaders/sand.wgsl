@@ -98,7 +98,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let fill_noisiness: f32 = 0.25;
     let non_fill_noisiness: f32 = 0.05;
 
-    let distortion: f32 = 0.02;
+    let distortion: f32 = 0.015;
 
     let mask_contrast:f32 = 2.0;
     var fill_contrast: f32 = 3.0;
@@ -157,7 +157,9 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
         non_fill_noisiness
     );
 
-    if (mask_noise + 0.2 > sample.r) && (sample.r != 1.0) {
+    let fullness = sample.r - (1.0 - sample.g) * 1.5;
+
+    if (mask_noise + 0.2 > fullness) && ((fullness != 1.0) && (sample.g != 1.1)) {
         // return vec4(1.0, 0.0, 0.0, 1.0);
         fill = non_fill;
     }
@@ -165,7 +167,7 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     // return vec4(vec3(mask_noise + sample.r), 1.0);
 
     var color: vec4<f32> = lerp_color(non_fill, fill, sample.r);
-    // color.b = original_color.b;
+    // color.b = original_color.g;
 
     return color;
 }
