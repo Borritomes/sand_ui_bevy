@@ -75,7 +75,10 @@ pub struct DropdownMenuItem;
 pub struct HoverInvert;
 
 fn dropdown_menu_item_hover(
-    query: Query<(&mut BackgroundColor, &mut TextColor, &Interaction), (Changed<Interaction>, With<HoverInvert>)>,
+    query: Query<
+        (&mut BackgroundColor, &mut TextColor, &Interaction),
+        (Changed<Interaction>, With<HoverInvert>),
+    >,
 ) {
     for (mut background_color, mut text_color, interaction) in query {
         match *interaction {
@@ -99,7 +102,6 @@ fn dropdown_menu_observer(
 ) {
     if let Ok((mut dropdown_menu, children)) = query_dropdown.get_mut(event.entity) {
         if dropdown_menu.is_open == true {
-            println!("close");
             if let Some(children) = children {
                 for entity in children.iter() {
                     if let Ok(is_dropdown_menu_item) = query_dropdown_menu_item.get(entity) {
@@ -112,7 +114,6 @@ fn dropdown_menu_observer(
 
             dropdown_menu.is_open = false;
         } else {
-            println!("open");
             for label in dropdown_menu.items.iter() {
                 commands.spawn((
                     Text(label.clone()),

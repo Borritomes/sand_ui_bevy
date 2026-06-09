@@ -1,5 +1,9 @@
 use bevy::{
-    camera::ScalingMode, color::palettes::css, prelude::*, render::render_resource::TextureFormat,
+    camera::RenderTarget,
+    camera_controller::free_camera::{FreeCamera, FreeCameraPlugin},
+    color::palettes::css,
+    prelude::*,
+    render::render_resource::TextureFormat,
     window::WindowResolution,
 };
 
@@ -23,15 +27,17 @@ fn main() {
     }));
     app.add_plugins((
         ThresholdPlugin,
+        MixPlugin,
         GaussianBlurPlugin,
         TemporalPlugin,
         SandPlugin,
         ui::UiPlugin,
         follow_cursor::FollowCursorPlugin,
+        FreeCameraPlugin,
     ));
 
-    app.add_systems(Startup, setup);
-    app.add_systems(Update, update_gaussian_blur_settings);
+    app.add_systems(Startup, setup_2d);
+    app.add_systems(Update, (update_gaussian_blur_settings, update_mix_settings));
     app.add_systems(FixedUpdate, (ui_circle_move, worldspace_circle_move));
 
     app.run();
@@ -41,24 +47,91 @@ fn main() {
 #[reflect(Component)]
 pub struct PrimaryCamera;
 
-fn setup(
+#[allow(unused)]
+fn setup_2d(
     mut commands: Commands,
     asset_server: Res<AssetServer>,
-    // mut images: ResMut<Assets<Image>>,
+) {
+    commands.spawn((
+        PrimaryCamera,
+        Camera2d,
+        Camera {
+            clear_color: ClearColorConfig::Custom(css::BLACK.into()),
+            ..default()
+        },
+        GaussianBlurSettings::default(),
+        MixSettings::default(),
+        ThresholdSettings::default(),
+        TemporalSettings {
+            fade_in_speed: 50 * 2,
+            fade_out_speed: 15 * 2,
+            heat_speed: 6,
+            cool_speed: 2,
+        },
+        SandSettings::default(),
+    ));
+
+    let rect_handle = asset_server.load("images/app_outline.png");
+
+    commands.spawn((
+        Sprite {
+            image: rect_handle.clone(),
+            custom_size: Some(Vec2::new(128.0, 128.0)),
+            ..default()
+        },
+        Transform {
+            translation: Vec3::new(-32.0, 32.0, 1.0),
+            ..default()
+        },
+        MoveInCircle {
+            radius: 32.0,
+            speed: 8.0,
+            rotation: 0.0,
+        },
+    ));
+    commands.spawn((
+        Sprite {
+            image: rect_handle.clone(),
+            custom_size: Some(Vec2::new(128.0, 128.0)),
+            ..default()
+        },
+        Transform {
+            translation: Vec3::new(32.0, -32.0, 1.0),
+            ..default()
+        },
+        FollowCursor,
+    ));
+}
+
+#[allow(unused)]
+fn setup_3d(
+    mut commands: Commands,
+    asset_server: Res<AssetServer>,
+    mut images: ResMut<Assets<Image>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
     // window: Single<&Window, With<PrimaryWindow>>,
 ) {
-    // let image = Image::new_target_texture(
-    //     window.width() as u32,
-    //     window.width() as u32,
-    //     TEXTURE_FORMAT,
-    //     Some(TEXTURE_FORMAT),
-    // );
-    // let handle = images.add(image);
+    let image_handle = images.add(Image::new_target_texture(
+        1024,
+        1024,
+        TEXTURE_FORMAT,
+        Some(TEXTURE_FORMAT),
+    ));
+
+    let cube = meshes.add(Cuboid::new(1.0, 1.0, 1.0));
+    let cube_material_handle = materials.add(StandardMaterial {
+        base_color_texture: Some(image_handle.clone()),
+        reflectance: 0.02,
+        unlit: true,
+        ..default()
+    });
 
     commands.spawn((
         PrimaryCamera,
         Camera2d,
         Camera {
+            order: -1,
             clear_color: ClearColorConfig::Custom(css::BLACK.into()),
             ..default()
         },
@@ -71,6 +144,7 @@ fn setup(
             cool_speed: 2,
         },
         SandSettings::default(),
+        RenderTarget::Image(image_handle.clone().into()),
     ));
 
     let rect_handle = asset_server.load("images/app_outline.png");
@@ -103,6 +177,46 @@ fn setup(
         },
         FollowCursor,
     ));
+
+    commands.spawn((
+        Mesh3d(cube.clone()),
+        MeshMaterial3d(cube_material_handle.clone()),
+        Transform::from_xyz(-1.0, 0.0, 0.0),
+    ));
+    commands.spawn((
+        Mesh3d(cube),
+        MeshMaterial3d(cube_material_handle),
+        Transform::from_xyz(1.0, 0.0, 0.0),
+    ));
+
+    commands.spawn((
+        Camera3d::default(),
+        FreeCamera::default(),
+        Transform::from_xyz(0.0, 0.0, 15.0).looking_at(Vec3::ZERO, Vec3::Y),
+    ));
+}
+
+const MIX_ADJUST_SPEED: f32 = 0.25;
+
+fn update_mix_settings(
+    time: Res<Time>,
+    keyboard_input: Res<ButtonInput<KeyCode>>,
+    query: Query<&mut MixSettings>,
+) {
+    for mut mix_settings in query {
+        let prev_alpha = mix_settings.alpha;
+
+        if keyboard_input.pressed(KeyCode::Period) {
+            mix_settings.alpha += time.delta_secs() * MIX_ADJUST_SPEED;
+        }
+        if keyboard_input.pressed(KeyCode::Comma) {
+            mix_settings.alpha -= time.delta_secs() * MIX_ADJUST_SPEED;
+        }
+
+        if prev_alpha != mix_settings.alpha {
+            println!("alpha: {} -> {}", prev_alpha, mix_settings.alpha);
+        }
+    }
 }
 
 fn update_gaussian_blur_settings(

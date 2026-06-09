@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = { git = "https://github.com/bevyengine/bevy", default-features = false, features = ["ui", "2d", "jpeg"] }
+bevy = { git = "https://github.com/bevyengine/bevy", default-features = false, features = ["ui", "2d", "jpeg", "3d", "free_camera"] }
 # Compile out low-severity logs to improve performance.
 # Remove these features if you want to profile your game with tracy.
 # (see <https://github.com/bevyengine/bevy/blob/main/docs/profiling.md#tracy-profiler>)

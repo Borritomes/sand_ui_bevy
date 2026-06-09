@@ -57,9 +57,7 @@ impl Default for SandSettings {
             // fill_color: Vec4::new(-0.12772, 0.84747, 0.81928, 1.0),
             // non_fill_color: Vec4::new(0.02682, 0.01918, 0.01213, 1.0),
             fill_color: LinearRgba::from(Srgba::rgba_u8(22, 226, 197, 255)),
-            non_fill_color: LinearRgba::from(
-                Srgba::rgba_u8(65, 52, 35, 255),
-            ),
+            non_fill_color: LinearRgba::from(Srgba::rgba_u8(65, 52, 35, 255)),
             noisiness: 0.5,
             distortion: 0.025,
         };

@@ -34,8 +34,8 @@ impl Plugin for TemporalPlugin {
     fn build(&self, app: &mut App) {
         app.add_plugins((
             ExtractComponentPlugin::<TemporalSettings>::default(),
-            ExtractComponentPlugin::<TemporalTexture>::default(),
             UniformComponentPlugin::<TemporalSettings>::default(),
+            ExtractComponentPlugin::<TemporalTexture>::default(),
         ));
 
         let Some(render_app) = app.get_sub_app_mut(RenderApp) else {
@@ -44,7 +44,10 @@ impl Plugin for TemporalPlugin {
 
         // render_app.add_observer(on_temporal_settings_add);
         render_app.add_systems(RenderStartup, init_temporal_pipeline);
-        render_app.add_systems(Render, prepare_cached_texture);
+        render_app.add_systems(
+            Render,
+            prepare_cached_texture::<TemporalTexture, TemporalSettings>,
+        );
         render_app.add_systems(Core2d, temporal_system.after(threshold_system));
     }
 }
@@ -75,6 +78,12 @@ impl Default for TemporalSettings {
 #[derive(Component, Clone, ExtractComponent)]
 pub struct TemporalTexture {
     pub cached: CachedTexture,
+}
+
+impl From<CachedTexture> for TemporalTexture {
+    fn from(value: CachedTexture) -> Self {
+        TemporalTexture { cached: value }
+    }
 }
 
 #[derive(Resource)]
@@ -229,11 +238,17 @@ fn init_temporal_pipeline(
     });
 }
 
-fn prepare_cached_texture(
+// A is the cached texture, b is the settings
+// query runs on entities with B but not A
+// if the entity does not have A it is created for it
+pub fn prepare_cached_texture<
+    TextureComponent: Component + From<CachedTexture>,
+    ShaderSettings: Component,
+>(
     mut commands: Commands,
     mut texture_cache: ResMut<TextureCache>,
     render_device: Res<RenderDevice>,
-    views: Query<(Entity, &ExtractedCamera), (With<TemporalSettings>, Without<TemporalTexture>)>,
+    views: Query<(Entity, &ExtractedCamera), (Without<TextureComponent>, With<ShaderSettings>)>,
 ) {
     for (entity, camera) in views {
         if let Some(size) = camera.physical_viewport_size {
@@ -259,7 +274,7 @@ fn prepare_cached_texture(
 
             commands
                 .entity(entity)
-                .insert(TemporalTexture { cached: texture });
+                .insert(TextureComponent::from(texture));
         }
     }
 }

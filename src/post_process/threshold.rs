@@ -19,7 +19,7 @@ use bevy::{
     },
 };
 
-use crate::{TEXTURE_FORMAT, post_process::gaussian_blur};
+use crate::{TEXTURE_FORMAT, post_process::mix};
 
 pub const THRESHOLD_SHADER: &str = "shaders/threshold.wgsl";
 
@@ -40,7 +40,7 @@ impl Plugin for ThresholdPlugin {
         render_app.add_systems(RenderStartup, init_threshold_pipeline);
         render_app.add_systems(
             Core2d,
-            threshold_system.after(gaussian_blur::gaussian_blur_system),
+            threshold_system.after(mix::mix_system),
         );
         // .after(ui_render::ui_pass)
     }
