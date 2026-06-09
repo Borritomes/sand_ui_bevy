@@ -59,7 +59,8 @@ impl Default for SandSettings {
             fill_color: LinearRgba::from(Srgba::rgba_u8(22, 226, 197, 255)),
             non_fill_color: LinearRgba::from(Srgba::rgba_u8(65, 52, 35, 255)),
             noisiness: 0.5,
-            distortion: 0.025,
+            // distortion: 0.025,
+            distortion: 0.02,
         };
     }
 }

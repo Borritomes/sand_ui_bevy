@@ -48,7 +48,7 @@ pub struct MixSettings {
 impl Default for MixSettings {
     fn default() -> Self {
         Self {
-            alpha: 0.8
+            alpha: 0.9
         }
     }
 }

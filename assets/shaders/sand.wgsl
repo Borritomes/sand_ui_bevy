@@ -98,14 +98,14 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     let fill_noisiness: f32 = 0.25;
     let non_fill_noisiness: f32 = 0.05;
 
-    let distortion: f32 = 0.015;
+    let distortion: f32 = 0.013;
 
     let mask_contrast:f32 = 2.0;
     var fill_contrast: f32 = 3.0;
     let fill_glow_threshold = 0.5;
     
-    let scale: f32 = 512.0;
-    let sand_scale: f32 = 256.0;
+    let scale: f32 = 512.0 * 1.25;
+    let sand_scale: f32 = 256.0 * 1.25;
     let mask_scale: f32 = 256.0;
     let lighten_scale: f32 = 6.0;
     

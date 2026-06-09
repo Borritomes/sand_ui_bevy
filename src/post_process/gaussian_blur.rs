@@ -55,7 +55,7 @@ pub struct GaussianBlurSettings {
 impl Default for GaussianBlurSettings {
     fn default() -> Self {
         return GaussianBlurSettings {
-            kernel_size: 32,
+            kernel_size: 24,
             sampling_distance_factor: 1.0,
         };
     }

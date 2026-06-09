@@ -1,4 +1,4 @@
-use bevy::prelude::*;
+use bevy::{prelude::*, ui::Checked, ui_widgets::{Checkbox, ValueChange, checkbox_self_update}};
 use tokens::*;
 
 mod tokens;
@@ -14,8 +14,23 @@ impl Plugin for UiPlugin {
     }
 }
 
-fn scene() -> impl SceneList {
-    return bsn_list![button("button")];
+fn scene() -> impl Scene {
+    bsn! {
+        #root
+        Node {
+            width: vw(100.0),
+            height: vh(100.0),
+            display: Display::Flex,
+            flex_direction: FlexDirection::Column,
+            align_items: AlignItems::Start,
+            justify_content: JustifyContent::Start,
+        }
+        Children [
+            (button("button")),
+            (checkbox()),
+            (toggle_image("images/play.png".to_string(), "images/checkmark_circle.png".to_string()))
+        ]
+    }
 }
 
 fn button(label: &str) -> impl Scene {
@@ -40,6 +55,75 @@ fn button(label: &str) -> impl Scene {
         DropdownMenu
         HoverInvert
         Button
+    }
+}
+
+fn checkbox() -> impl Scene {
+    bsn! {
+        #checkbox
+        Checkbox
+        Node {
+            border: STROKE_SIZE,
+            width: px(FONT_SIZE),
+            height: px(FONT_SIZE),
+            border_radius: BorderRadius::all(BORDER_RADIUS),
+            margin: MARGIN,
+        }
+        BorderColor::all(WHITE)
+        BackgroundColor(BLACK)
+        on(|
+            event: On<ValueChange<bool>>,
+            mut query_background_color: Query<(&mut BackgroundColor, Has<Checked>)>
+            | {
+            if let Ok((mut background_color, checked)) = query_background_color.get_mut(event.source) {
+                if checked == true {
+                    background_color.0 = WHITE;
+                } else {
+                    background_color.0 = BLACK;
+                }
+            }
+        })
+        on(checkbox_self_update)
+    }
+}
+
+#[derive(Component, Reflect, Debug, Clone, Default)]
+#[reflect(Component)]
+pub struct ToggleImage {
+    a: String,
+    b: String,
+}
+
+fn toggle_image(a: String, b: String) -> impl Scene {
+    bsn! {
+        #checkbox
+        Checkbox
+        Node {
+            width: px(FONT_SIZE * 2.0),
+            height: px(FONT_SIZE * 2.0),
+            margin: MARGIN,
+        }
+        ImageNode {
+            image: {a.clone()}
+        }
+        ToggleImage {
+            a: {a},
+            b: b,
+        }
+        on(|
+            event: On<ValueChange<bool>>,
+            mut query_image_node: Query<(&mut ImageNode, &ToggleImage, Has<Checked>)>,
+            asset_server: Res<AssetServer>,
+            | {
+            if let Ok((mut image_node, toggle_image, checked)) = query_image_node.get_mut(event.source) {
+                if checked == true {
+                    image_node.image = asset_server.load(&toggle_image.b);
+                } else {
+                    image_node.image = asset_server.load(&toggle_image.a);
+                }
+            }
+        })
+        on(checkbox_self_update)
     }
 }
 
