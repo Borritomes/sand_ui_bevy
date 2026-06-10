@@ -1,19 +1,16 @@
 use bevy::{
-    camera::RenderTarget,
-    camera_controller::free_camera::{FreeCamera, FreeCameraPlugin},
-    color::palettes::css,
-    prelude::*,
-    render::render_resource::TextureFormat,
-    window::WindowResolution,
+    camera::{Hdr, RenderTarget}, camera_controller::free_camera::{FreeCamera, FreeCameraPlugin}, color::palettes::css, core_pipeline::tonemapping::Tonemapping, post_process::bloom::Bloom, prelude::*, render::render_resource::TextureFormat, window::WindowResolution
 };
 
-use crate::{follow_cursor::FollowCursor, post_process::prelude::*};
+use crate::{bloom::BloomCompositeMode, follow_cursor::FollowCursor, post_process::prelude::*};
 
-pub const TEXTURE_FORMAT: TextureFormat = TextureFormat::Rgba8UnormSrgb;
+// pub const TEXTURE_FORMAT: TextureFormat = TextureFormat::Rgba8UnormSrgb;
+pub const TEXTURE_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
 mod follow_cursor;
 mod post_process;
 mod ui;
+mod bloom;
 
 fn main() {
     let mut app = App::new();
@@ -34,10 +31,11 @@ fn main() {
         ui::UiPlugin,
         follow_cursor::FollowCursorPlugin,
         FreeCameraPlugin,
+        bloom::BloomCustomPlugin,
     ));
 
     app.add_systems(Startup, setup_2d);
-    app.add_systems(Update, (update_gaussian_blur_settings, update_mix_settings));
+    app.add_systems(Update, (update_gaussian_blur_settings, update_mix_settings, toggle_sand));
     app.add_systems(FixedUpdate, (ui_circle_move, worldspace_circle_move));
 
     app.run();
@@ -62,13 +60,22 @@ fn setup_2d(
         GaussianBlurSettings::default(),
         MixSettings::default(),
         ThresholdSettings::default(),
-        TemporalSettings {
-            fade_in_speed: 50 * 2,
-            fade_out_speed: 15 * 2,
-            heat_speed: 6,
-            cool_speed: 2,
-        },
+        TemporalSettings::preset(),
         SandSettings::default(),
+        bloom::Bloom {
+            intensity: 0.02,
+            low_frequency_boost: 0.7,
+            low_frequency_boost_curvature: 0.95,
+            high_pass_frequency: 1.0,
+            prefilter: bloom::BloomPrefilter {
+                threshold: 0.0,
+                threshold_softness: 0.0,
+            },
+            composite_mode: BloomCompositeMode::EnergyConserving,
+            ..default()
+        },
+        Tonemapping::TonyMcMapface,
+        Hdr
     ));
 
     let rect_handle = asset_server.load("images/app_outline.png");
@@ -215,6 +222,28 @@ fn update_mix_settings(
 
         if prev_alpha != mix_settings.alpha {
             println!("alpha: {} -> {}", prev_alpha, mix_settings.alpha);
+        }
+    }
+}
+
+fn toggle_sand(
+    mut commands: Commands,
+    keyboard_input: Res<ButtonInput<KeyCode>>,
+    query: Query<(Entity, Has<SandSettings>, Has<TemporalSettings>)>,
+) {
+    if keyboard_input.just_pressed(KeyCode::KeyO) {
+        for (entity, has_sand, has_temporal) in query {
+            if has_sand {
+                commands.entity(entity).remove::<SandSettings>();
+            } else {
+                commands.entity(entity).insert(SandSettings::default());
+            }
+
+            if has_temporal {
+                commands.entity(entity).remove::<TemporalSettings>();
+            } else {
+                commands.entity(entity).insert(TemporalSettings::preset());
+            }
         }
     }
 }

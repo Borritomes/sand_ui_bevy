@@ -64,14 +64,25 @@ pub struct TemporalSettings {
     pub cool_speed: u32,
 }
 
+impl TemporalSettings {
+    pub fn preset() -> Self {
+        Self {
+            fade_in_speed: 50 * 2,
+            fade_out_speed: 15 * 2,
+            heat_speed: 6,
+            cool_speed: 2,
+        }
+    }
+}
+
 impl Default for TemporalSettings {
     fn default() -> Self {
-        return TemporalSettings {
+        Self {
             fade_in_speed: 1,
             fade_out_speed: 1,
             heat_speed: 1,
             cool_speed: 1,
-        };
+        }
     }
 }
 

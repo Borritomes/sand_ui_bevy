@@ -2,7 +2,7 @@ use bevy::app::plugin_group;
 
 mod gaussian_blur;
 mod mix;
-mod sand;
+pub mod sand;
 mod temporal;
 mod threshold;
 
