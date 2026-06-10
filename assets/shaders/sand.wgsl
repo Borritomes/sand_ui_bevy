@@ -95,23 +95,24 @@ fn fbm(p_in: vec2<f32>) -> f32 {
 
 @fragment
 fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
+    let dims: vec2<f32> = vec2<f32>(textureDimensions(screen_texture));
     let fill_noisiness: f32 = 0.25;
     let non_fill_noisiness: f32 = 0.05;
 
-    let distortion: f32 = 0.013;
+    let distortion: f32 = 0.013 / (dims.x / 1024);
 
     let mask_contrast:f32 = 2.0;
-    var fill_contrast: f32 = 3.0;
+    var fill_contrast: f32 = 2.5;
     let fill_glow_threshold = 0.5;
     
-    let scale: f32 = 512.0 * 1.25;
-    let sand_scale: f32 = 256.0 * 1.25;
-    let mask_scale: f32 = 256.0;
+    let scale: f32 = dims.x;
+    let sand_scale: f32 = dims.x;
+    let mask_scale: f32 = dims.x / 2;
     let lighten_scale: f32 = 6.0;
     
     let y_seed: vec2<f32> = vec2(0.8321, 0.4311);
 
-    let dims: vec2<f32> = vec2<f32>(textureDimensions(screen_texture));
+    // let dims: vec2<f32> = vec2<f32>(textureDimensions(screen_texture));
     
     let resolution_y: f32 = dims.y;
     let resolution_x: f32 = resolution_y * (dims.x / dims.y);
@@ -125,6 +126,10 @@ fn fragment(in: FullscreenVertexOutput) -> @location(0) vec4<f32> {
     );
     let sample: vec4<f32> = textureSample(screen_texture, texture_sampler, uv);
 
+    // red: 0.008023192,
+    // green: 0.76052463,
+    // blue: 0.5583405,
+    // alpha: 1.0,
     var fill: vec4<f32> = settings.fill_color;
     var non_fill: vec4<f32> = settings.non_fill_color;
     

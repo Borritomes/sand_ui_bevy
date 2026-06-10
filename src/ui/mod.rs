@@ -1,4 +1,8 @@
-use bevy::{prelude::*, ui::Checked, ui_widgets::{Checkbox, ValueChange, checkbox_self_update}};
+use bevy::{
+    prelude::*,
+    ui::Checked,
+    ui_widgets::{Checkbox, ValueChange, checkbox_self_update},
+};
 use tokens::*;
 
 mod tokens;
@@ -28,7 +32,19 @@ fn scene() -> impl Scene {
         Children [
             (button("button")),
             (checkbox()),
-            (toggle_image("images/play.png".to_string(), "images/checkmark_circle.png".to_string()))
+            (
+                Node {
+                    display: Display::Flex,
+                    flex_direction: FlexDirection::Row,
+                }
+                Children [
+                    (toggle_image("images/play.png".to_string(), "images/checkmark_circle.png".to_string())),
+                    (toggle_image("images/xmark.png".to_string(), "images/checkmark.png".to_string())),
+                    (toggle_image("images/share.png".to_string(), "images/checkmark_cloud.png".to_string())),
+                    (toggle_image("images/play.png".to_string(), "images/pause.png".to_string())),
+                    (toggle_image("images/xmark.png".to_string(), "images/checkmark_cloud.png".to_string())),
+                ]
+            )
         ]
     }
 }
@@ -70,13 +86,13 @@ fn checkbox() -> impl Scene {
             margin: MARGIN,
         }
         BorderColor::all(WHITE)
-        BackgroundColor(BLACK)
+        BackgroundColor(WHITE)
         on(|
             event: On<ValueChange<bool>>,
             mut query_background_color: Query<(&mut BackgroundColor, Has<Checked>)>
             | {
             if let Ok((mut background_color, checked)) = query_background_color.get_mut(event.source) {
-                if checked == true {
+                if checked {
                     background_color.0 = WHITE;
                 } else {
                     background_color.0 = BLACK;
@@ -99,8 +115,8 @@ fn toggle_image(a: String, b: String) -> impl Scene {
         #checkbox
         Checkbox
         Node {
-            width: px(FONT_SIZE * 2.0),
-            height: px(FONT_SIZE * 2.0),
+            width: px(FONT_SIZE * 1.5),
+            height: px(FONT_SIZE * 1.5),
             margin: MARGIN,
         }
         ImageNode {
@@ -117,9 +133,9 @@ fn toggle_image(a: String, b: String) -> impl Scene {
             | {
             if let Ok((mut image_node, toggle_image, checked)) = query_image_node.get_mut(event.source) {
                 if checked == true {
-                    image_node.image = asset_server.load(&toggle_image.b);
-                } else {
                     image_node.image = asset_server.load(&toggle_image.a);
+                } else {
+                    image_node.image = asset_server.load(&toggle_image.b);
                 }
             }
         })

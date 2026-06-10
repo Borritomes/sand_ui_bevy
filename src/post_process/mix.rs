@@ -8,13 +8,26 @@ use bevy::{
     },
     prelude::*,
     render::{
-        Render, RenderApp, RenderStartup, extract_component::{ExtractComponent, ExtractComponentPlugin}, render_resource::{
-            BindGroupEntries, BindGroupLayoutEntries, ColorTargetState, ColorWrites, Operations, Origin3d, PipelineCache, RenderPassColorAttachment, RenderPassDescriptor, Sampler, SamplerBindingType, SamplerDescriptor, ShaderStages, ShaderType, TexelCopyTextureInfo, TextureAspect, TextureDescriptor, TextureDimension, TextureSampleType, TextureUsages, binding_types::{sampler, texture_2d, uniform_buffer}
-        }, renderer::{RenderContext, RenderDevice, ViewQuery}, texture::{CachedTexture, TextureCache}, uniform::{ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin}, view::ViewTarget
+        Render, RenderApp, RenderStartup,
+        extract_component::{ExtractComponent, ExtractComponentPlugin},
+        render_resource::{
+            BindGroupEntries, BindGroupLayoutEntries, ColorTargetState, ColorWrites, Operations,
+            Origin3d, PipelineCache, RenderPassColorAttachment, RenderPassDescriptor, Sampler,
+            SamplerBindingType, SamplerDescriptor, ShaderStages, ShaderType, TexelCopyTextureInfo,
+            TextureAspect, TextureDescriptor, TextureDimension, TextureSampleType, TextureUsages,
+            binding_types::{sampler, texture_2d, uniform_buffer},
+        },
+        renderer::{RenderContext, RenderDevice, ViewQuery},
+        texture::{CachedTexture, TextureCache},
+        uniform::{ComponentUniforms, DynamicUniformIndex, UniformComponentPlugin},
+        view::ViewTarget,
     },
 };
 
-use crate::{TEXTURE_FORMAT, post_process::{gaussian_blur, temporal::prepare_cached_texture}};
+use crate::{
+    TEXTURE_FORMAT,
+    post_process::{gaussian_blur, temporal::prepare_cached_texture},
+};
 
 pub const MIX_SHADER: &str = "shaders/mix.wgsl";
 
@@ -35,7 +48,10 @@ impl Plugin for MixPlugin {
 
         render_app.add_systems(RenderStartup, init_mix_pipeline);
         render_app.add_systems(Render, prepare_cached_texture::<MixTexture, MixSettings>);
-        render_app.add_systems(Core2d, mix_system.after(gaussian_blur::gaussian_blur_system));
+        render_app.add_systems(
+            Core2d,
+            mix_system.after(gaussian_blur::gaussian_blur_system),
+        );
     }
 }
 
@@ -47,9 +63,7 @@ pub struct MixSettings {
 
 impl Default for MixSettings {
     fn default() -> Self {
-        Self {
-            alpha: 0.9
-        }
+        Self { alpha: 0.9 }
     }
 }
 

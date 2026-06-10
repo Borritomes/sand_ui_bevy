@@ -14,9 +14,7 @@ use crate::post_process::sand::sand_system;
 use bevy::app::{App, Plugin};
 use bevy::asset::embedded_asset;
 use bevy::color::{Gray, LinearRgba};
-use bevy::core_pipeline::{
-    schedule::Core2d,
-};
+use bevy::core_pipeline::schedule::Core2d;
 use bevy::ecs::prelude::*;
 use bevy::math::{UVec2, ops};
 use bevy::render::{

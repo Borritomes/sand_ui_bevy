@@ -38,10 +38,7 @@ impl Plugin for ThresholdPlugin {
             .expect("failed to get RenderApp");
 
         render_app.add_systems(RenderStartup, init_threshold_pipeline);
-        render_app.add_systems(
-            Core2d,
-            threshold_system.after(mix::mix_system),
-        );
+        render_app.add_systems(Core2d, threshold_system.after(mix::mix_system));
         // .after(ui_render::ui_pass)
     }
 }

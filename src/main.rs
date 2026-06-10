@@ -1,5 +1,12 @@
 use bevy::{
-    camera::{Hdr, RenderTarget}, camera_controller::free_camera::{FreeCamera, FreeCameraPlugin}, color::palettes::css, core_pipeline::tonemapping::Tonemapping, post_process::bloom::Bloom, prelude::*, render::render_resource::TextureFormat, window::WindowResolution
+    camera::{Hdr, RenderTarget},
+    camera_controller::free_camera::{FreeCamera, FreeCameraPlugin},
+    color::palettes::css,
+    core_pipeline::tonemapping::Tonemapping,
+    post_process::bloom::Bloom,
+    prelude::*,
+    render::render_resource::TextureFormat,
+    window::WindowResolution,
 };
 
 use crate::{bloom::BloomCompositeMode, follow_cursor::FollowCursor, post_process::prelude::*};
@@ -7,10 +14,10 @@ use crate::{bloom::BloomCompositeMode, follow_cursor::FollowCursor, post_process
 // pub const TEXTURE_FORMAT: TextureFormat = TextureFormat::Rgba8UnormSrgb;
 pub const TEXTURE_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 
+mod bloom;
 mod follow_cursor;
 mod post_process;
 mod ui;
-mod bloom;
 
 fn main() {
     let mut app = App::new();
@@ -35,7 +42,15 @@ fn main() {
     ));
 
     app.add_systems(Startup, setup_2d);
-    app.add_systems(Update, (update_gaussian_blur_settings, update_mix_settings, toggle_sand));
+    app.add_systems(
+        Update,
+        (
+            update_gaussian_blur_settings,
+            update_mix_settings,
+            toggle_sand,
+            change_tonemap,
+        ),
+    );
     app.add_systems(FixedUpdate, (ui_circle_move, worldspace_circle_move));
 
     app.run();
@@ -46,10 +61,7 @@ fn main() {
 pub struct PrimaryCamera;
 
 #[allow(unused)]
-fn setup_2d(
-    mut commands: Commands,
-    asset_server: Res<AssetServer>,
-) {
+fn setup_2d(mut commands: Commands, asset_server: Res<AssetServer>) {
     commands.spawn((
         PrimaryCamera,
         Camera2d,
@@ -74,40 +86,40 @@ fn setup_2d(
             composite_mode: BloomCompositeMode::EnergyConserving,
             ..default()
         },
-        Tonemapping::TonyMcMapface,
-        Hdr
+        Tonemapping::AcesFitted,
+        Hdr,
     ));
 
-    let rect_handle = asset_server.load("images/app_outline.png");
+    // let rect_handle = asset_server.load("images/app_outline.png");
 
-    commands.spawn((
-        Sprite {
-            image: rect_handle.clone(),
-            custom_size: Some(Vec2::new(128.0, 128.0)),
-            ..default()
-        },
-        Transform {
-            translation: Vec3::new(-32.0, 32.0, 1.0),
-            ..default()
-        },
-        MoveInCircle {
-            radius: 32.0,
-            speed: 8.0,
-            rotation: 0.0,
-        },
-    ));
-    commands.spawn((
-        Sprite {
-            image: rect_handle.clone(),
-            custom_size: Some(Vec2::new(128.0, 128.0)),
-            ..default()
-        },
-        Transform {
-            translation: Vec3::new(32.0, -32.0, 1.0),
-            ..default()
-        },
-        FollowCursor,
-    ));
+    // commands.spawn((
+    //     Sprite {
+    //         image: rect_handle.clone(),
+    //         custom_size: Some(Vec2::new(128.0, 128.0)),
+    //         ..default()
+    //     },
+    //     Transform {
+    //         translation: Vec3::new(-32.0, 32.0, 1.0),
+    //         ..default()
+    //     },
+    //     MoveInCircle {
+    //         radius: 32.0,
+    //         speed: 8.0,
+    //         rotation: 0.0,
+    //     },
+    // ));
+    // commands.spawn((
+    //     Sprite {
+    //         image: rect_handle.clone(),
+    //         custom_size: Some(Vec2::new(128.0, 128.0)),
+    //         ..default()
+    //     },
+    //     Transform {
+    //         translation: Vec3::new(32.0, -32.0, 1.0),
+    //         ..default()
+    //     },
+    //     FollowCursor,
+    // ));
 }
 
 #[allow(unused)]
@@ -321,5 +333,32 @@ fn worldspace_circle_move(query: Query<(&mut MoveInCircle, &mut Transform)>) {
         let vec = Vec2::from_angle(0.01745329 * move_in_circle.rotation) * move_in_circle.radius;
         transform.translation = vec.extend(transform.translation.z);
         move_in_circle.rotation += move_in_circle.speed;
+    }
+}
+
+fn change_tonemap(
+    mut commands: Commands,
+    keyboard_input: Res<ButtonInput<KeyCode>>,
+    query_tonemapping: Query<(Entity, &Tonemapping)>,
+) {
+    if keyboard_input.just_pressed(KeyCode::KeyT) {
+        for (entity, tonemapping) in query_tonemapping {
+            dbg!(next_tonemap(tonemapping));
+            commands.entity(entity).insert(next_tonemap(tonemapping));
+        }
+    }
+}
+
+fn next_tonemap(tonemapping: &Tonemapping) -> Tonemapping {
+    match tonemapping {
+        Tonemapping::None => Tonemapping::AcesFitted,
+        Tonemapping::AcesFitted => Tonemapping::AgX,
+        Tonemapping::AgX => Tonemapping::BlenderFilmic,
+        Tonemapping::BlenderFilmic => Tonemapping::Reinhard,
+        Tonemapping::Reinhard => Tonemapping::ReinhardLuminance,
+        Tonemapping::ReinhardLuminance => Tonemapping::PbrNeutral,
+        Tonemapping::PbrNeutral => Tonemapping::SomewhatBoringDisplayTransform,
+        Tonemapping::SomewhatBoringDisplayTransform => Tonemapping::TonyMcMapface,
+        Tonemapping::TonyMcMapface => Tonemapping::None,
     }
 }

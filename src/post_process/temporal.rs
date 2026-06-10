@@ -67,8 +67,8 @@ pub struct TemporalSettings {
 impl TemporalSettings {
     pub fn preset() -> Self {
         Self {
-            fade_in_speed: 50 * 2,
-            fade_out_speed: 15 * 2,
+            fade_in_speed: 50 * 3,
+            fade_out_speed: 15 * 3,
             heat_speed: 6,
             cool_speed: 2,
         }
